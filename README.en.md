@@ -10,9 +10,9 @@ procedure has been verified.** [Risk notice](RISK_NOTICE.md)
 This independent research fork targets the **original Nikon Z7 C 3.80**.
 The project sources and component revisions are listed in the [upstream manifest](UPSTREAMS.json).
 
-## Current version · V1.5
+## Current version · v1.6
 
-V1.5 includes these features.
+v1.6 includes these features.
 
 - **More framing grids** are available under Custom Setting d9. Choose the
   stock 4×4 grid, 3×3, or 2×2.
@@ -26,11 +26,15 @@ V1.5 includes these features.
   ISO. Enable it under Custom Setting f8.
 - **Back-button AF-C** lets you use AF-ON for continuous autofocus while the
   camera is set to AF-S. Enable it under Custom Setting f9.
+- **Lens focal length display** (d12) offers three modes for PZ and non-PZ
+  lenses. Choose all live views, detailed view only, or off.
+- **Joystick menu navigation** (f10) lets you use the sub-selector for all four
+  directions in the MENU interface. Press its center for OK. The switch
+  defaults to off and the camera remembers the selection after restart.
 
-The author successfully installed V1.5 on a Nikon Z7 and confirmed that it
-worked as expected. [Shortcut verification notes](docs/DISPLAY_V4.md#af-on-focus-mode)
+The v1.6 d12 and f10 features have been verified on a Nikon Z7.
 
-## Portable Windows tool
+## Portable Windows tool (v1.5)
 
 `Z7_FirmwarePatch_V1.5.exe` is a single-file tool for Windows x64. Double-click
 the EXE to run it without installing Python or LLVM. You can package the EXE
@@ -45,6 +49,9 @@ from source. [GitHub Releases](https://github.com/FenchylFeng/wonder-lantern-z7/
    original firmware's SHA-256 and saves `EG161080.BIN` after the full EG
    passes its SHA-256 and CRC checks.
 
+The previously released portable tool generates the original v1.5 EG with
+SHA-256 `322cb50592600b7bee206233d598d48d6c81385fc82e079cac95eae30c06bc71`.
+
 ## Flashing steps
 
 Flashing experimental firmware can cause data loss or permanently prevent the
@@ -53,9 +60,9 @@ camera from starting. An emergency recovery procedure has yet to be verified.
 
 1. Confirm that the camera is an original Nikon Z7 running C 3.80 without the
    paid RAW video upgrade.
-2. Generate `EG161080.BIN` with the portable tool. If you build from source,
-   rename the full EG file `display.emulator.eg.bin` to `EG161080.BIN`.
-   Check that its SHA-256 matches the reference below.
+2. Build v1.6 from source and rename the full EG file
+   `display.emulator.eg.bin` to `EG161080.BIN`. Check that its SHA-256
+   matches the v1.6 reference below.
 3. Back up the camera settings and card contents. Use a compatible card
    formatted in the camera. Copy `EG161080.BIN` to its root directory as the
    only firmware file there. Check the SHA-256 of the copy and safely eject
@@ -73,27 +80,19 @@ camera from starting. An emergency recovery procedure has yet to be verified.
    the horizon and histogram views selected with DISP, and the percentage
    inside the battery icon on the rear monitor in photo mode.
 
-The full V1.5 EG has the following SHA-256. [Reference hashes](evidence/v1.5-reference.json)
+The full v1.6 EG (`EG161080.BIN`) has the following SHA-256.
 
 ```text
-322cb50592600b7bee206233d598d48d6c81385fc82e079cac95eae30c06bc71
+01eb93577c2efacb1c633aac4d1718ba3029d24509e9a197289afa2f1dd5b3bc
 ```
 
 ## Build from source
 
-### Build V1.5 on Linux or WSL
-
-Use Python 3.12, Clang, and LLD. Download the original `Z_7_0380.bin` and
-replace the firmware path in the command with your local path. [Nikon Download Center](https://downloadcenter.nikonimglib.com/en/download/fw/558.html)
+### Build v1.6 on Linux or WSL
 
 ```sh
-python -m pip install -e "./z7-firmware-extensions[type-a]"
-python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v4 --af-on-af-c
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6 --af-on-af-c --focal-length --menu-joystick
 ```
-
-The builder checks the official input's SHA-256, then writes the full EG with
-its CRC, the MAIN image for QEMU, and a build manifest to a new local
-directory. [Build and verification notes](docs/DISPLAY_V4.md)
 
 ### Build V1.5 on native Windows
 

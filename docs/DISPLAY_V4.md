@@ -29,7 +29,7 @@ The default output is `.private/dist/z7-v1.5/Z7_FirmwarePatch_V1.5.exe`. Use `--
 
 ## Verification
 
-The native V1.5 setup reproduced both [reference hashes](../evidence/v1.5-reference.json), and the QEMU input validator independently rebuilt and accepted the MAIN. On Windows 11 x64, the packaged EXE opened from a separate directory with a Windows-only PATH. The code and renderer extracted from that EXE generated a byte-identical EG with zero CRC residue in a directory whose name contained Chinese characters and a space. They also rejected invalid stock input and preserved an existing output. All 24 root, 27 firmware, and 23 QEMU Python tests passed. This run covered build, packaging, and input validation. It did not boot V1.5 in QEMU or flash a camera.
+The native setup reproduced both hashes of the original V1.5 build, and the QEMU input validator independently rebuilt and accepted the MAIN. On Windows 11 x64, the packaged EXE opened from a separate directory with a Windows-only PATH. The code and renderer extracted from that EXE generated a byte-identical EG with zero CRC residue in a directory whose name contained Chinese characters and a space. They also rejected invalid stock input and preserved an existing output. All 24 root, 27 firmware, and 23 QEMU Python tests passed. This run covered build, packaging, and input validation. It did not boot V1.5 in QEMU or flash a camera.
 
 On 2026-11-23, the author reported successfully installing V4 on a Nikon Z7 and confirmed that it worked as expected.
 
@@ -117,3 +117,65 @@ The corrected combined build passed the user's physical Nikon Z7 C 3.80
 check after the AF-ON input mapping was fixed. This report applies to the
 combined EG with SHA-256
 `322cb50592600b7bee206233d598d48d6c81385fc82e079cac95eae30c06bc71`.
+
+## d9 grid menu
+
+The original V1.5 d9 menu used shared dynamic text slots 40 and 41 for
+3x3 and 2x2. Stock code also writes to these slots. For example, native code
+at `0x10391D7E` writes a formatted integer to slot 40. The two grid rows
+now use fixed UTF-16 resources through the stock menu text and font path.
+The selection marker and native grid values use the same four control IDs.
+
+Assisted QEMU at `icount shift=0` exercised each grid choice with native
+menu input. Each choice stored the expected value and remained selected on
+menu re-entry. Both grid labels rendered with a blank right column in all
+five captured d9 frames. The revised build awaits camera verification.
+
+## Lens focal length
+
+Add `--focal-length` to the source build to enable **d12 Lens focal length
+display** under Custom Settings → d Shooting/display. The list uses
+Nikon's d12 number bitmap and the same right-edge dashes as d10. The camera
+remembers the selected mode through its native settings journal. **Always display**
+is the default and includes the full, simplified, histogram, combined
+histogram and horizon, and horizon-only live views. Its Simplified Chinese
+label is `全部取景页面`. **Detailed view only**
+uses the full-indicator live view, the first DISP page. **Off** disables
+the focal-length indicator for lenses reporting a valid CPU focal length.
+All three modes apply to both PZ and non-PZ lenses. [Nikon DISP modes](https://onlinemanual.nikonimglib.com/z7_z6/en/02_getting_to_know_the_camera_02.html)
+
+```sh
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin \
+  --af-on-af-c --focal-length --output .private/build/display-v15-focal
+```
+
+The Z5 C 1.50 implementation enables its focal widget `0x3C`. The Z7 C 3.80
+reads its own property `0x1C01` via the native PTP `0x5008` getter at
+`0x1034231A`. The Z7 build uses element 2 of its existing widget `0x32`
+with Nikon's original millimetre font, coordinates, and output-specific
+placement. d12 manages that element whenever the native getter reports a
+valid CPU reading, including when Nikon requests a draw while d12 is set
+to hide it. The stock callback runs when the CPU reading is unavailable.
+The optional build has its own EG hash. The V1.5 packaging reference still
+applies to the standard build.
+
+On the QEMU photo monitor, ordinary and simulated PZ lenses both displayed
+the focal length in the first live view and hid it when switched off. A
+simulated PZ lens displayed the focal length in all five live views in
+the default mode. The ARM tests covered all display states for both lens
+types and restored each of the three selections from the native journal.
+Physical PZ verification remains pending.
+
+## Joystick menu navigation
+
+`--menu-joystick` adds **f10 Joystick menu navigation** under Custom Settings →
+f Controls. With the switch on, the sub-selector moves the menu selection up,
+down, left or right. Pressing its center acts as **OK**. The remap follows the
+menu opened by the MENU button and its nested pages. The native camera keeps
+its existing inputs in live view, playback and the i menu. The default is Off.
+The camera saves the selection through its native settings journal.
+
+```sh
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin \
+  --af-on-af-c --focal-length --menu-joystick --output .private/build/display-v15-joystick
+```

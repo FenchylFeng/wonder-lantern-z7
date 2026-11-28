@@ -1,0 +1,66 @@
+"""Let the Z7 sub-selector navigate the main settings menus."""
+
+from ..assembly import assemble, constant, invoke, jump
+from .grid_z7 import tail
+
+PAGE, CONTROL, TITLE = 0x1C65, 0x7A55, 0x7A58
+CONTROLS = (0x7A56, 0x7A57)
+BADGE = 0x770
+PAGE_POINTER = 0xA29F8FF4
+PREFERENCE = 0xA24F2DA6
+ON_MARKER = 0xBD62
+LABEL = (0x291, "Joystick menu navigation", "副选择器操作菜单")
+
+HOOK = 0x101B493E
+HOOK_BYTES = bytes.fromhex("014628483022983810b5bcf768e8")
+INPUT_REPORT = 0xA1F90BF0
+MENU_STACK = 0xA181F91C
+MENU_ROOT = 0x00010002
+JOYSTICK_DIRECTIONS = 0xFF
+CARDINAL_DIRECTIONS = 0xF0
+JOYSTICK_CENTER = 0x8000
+
+
+def install(plan):
+    image = plan.image
+    if (image.words(0xA18C2190 + 55 * 12, 3)[:2] != (0xA24F24F8, 0x9A0)
+            or image.words(0x114D3F10, 6) != (0x21, 0xA24F2D84, 0x114DFF2C,
+                                               7, 4, 0xA24F2DA8)
+            or image.words(0xA1816264, 3) != (JOYSTICK_CENTER, 1, 0x1054)):
+        raise ValueError("Unexpected sub-selector mapping or settings padding")
+
+    # Translate the input service's copy before it computes edges. The
+    # original debounce and repeat logic sees the same bits as for the d-pad.
+    code = assemble(f"""
+        {constant('r1', PREFERENCE)} ldrh r1,[r1];
+        movw r2,#{ON_MARKER}; cmp r1,r2; bne done;
+        {constant('r1', MENU_STACK)} ldr r1,[r1]; cbz r1,done;
+        ldr r2,[r1,#8]; cbz r2,done;
+        ldr r1,[r1,#12]; cbz r1,done;
+        ldr r1,[r1]; cbz r1,done;
+        ldr r1,[r1]; {constant('r2', MENU_ROOT)} cmp r1,r2; bne done;
+
+        ldr r2,[r0,#8]; and r3,r2,#{CARDINAL_DIRECTIONS};
+        tst r2,#{JOYSTICK_CENTER};
+        bic r2,r2,#{JOYSTICK_DIRECTIONS}; bic r2,r2,#{JOYSTICK_CENTER};
+        str r2,[r0,#8];
+        ldr r2,[r0]; orr.w r2,r2,r3; str r2,[r0];
+        beq done;
+        ldr r2,[r0,#4]; orr r2,r2,#1; str r2,[r0,#4];
+        done: bx lr;
+    """, plan.address, 256)
+    handler = plan.alloc(code)
+    # Replay the original copy and the r4 state pointer before notification.
+    publish = plan.alloc(assemble(f"""
+        push {{r4,lr}}; mov r1,r0; {constant('r4', INPUT_REPORT)}
+        mov r0,r4; movs r2,#0x30; {invoke(0x10170A1C, thumb=False)}
+        mov r0,r4; {invoke(handler)}
+        {constant('r4', 0xA1815A74)}
+        {tail(0x101B494E)}
+    """, plan.address, 64))
+    plan.edit(HOOK, jump(HOOK, publish, len(HOOK_BYTES)),
+              "Use the sub-selector as the multi-selector in the main settings menus", HOOK_BYTES)
+    plan.features["menu_joystick"] = dict(
+        input_hook=hex(HOOK), handler=hex(handler), menu_root=hex(MENU_ROOT),
+        directions=["right", "left", "up", "down"], center="OK",
+    )

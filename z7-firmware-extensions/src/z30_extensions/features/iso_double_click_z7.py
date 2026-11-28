@@ -21,22 +21,27 @@ PAIR_MS = 350
 ISO_MASK = 0x20000000
 
 
-def install_gesture(plan, af_on_handler=None):
-    # Extend the existing boot zero-fill into the padding at the end of this
-    # page. Four volatile gesture words precede the menu page pointer.
+def initialize_state(plan, end):
+    # Extend the native boot zero-fill into the padding at the end of the page.
     scatter = 0x100340B0
     source, destination, length, zero_fill = (0x11F9D440, 0xA1901200, 0x10F7DCC, 0x10020088)
     if (plan.image.words(scatter, 4) != (source, destination, length, zero_fill)
             or destination + length != STATE - 4
-            or plan.image.words(0x106342A4, 4) != (1, 1, 1, ISO_MASK)):
-        raise ValueError("Unexpected Z7 boot zero-fill or ISO switch mapping")
+            or not STATE < end <= 0xA29F9000 or end % 4):
+        raise ValueError("Unexpected Z7 boot zero-fill or extension state boundary")
+    plan.edit(scatter + 8, struct.pack("<I", end - destination),
+              "Initialize ISO gesture state and menu page pointer", struct.pack("<I", length))
+
+
+def install_gesture(plan, af_on_handler=None, *, state_end=0):
+    if plan.image.words(0x106342A4, 4) != (1, 1, 1, ISO_MASK):
+        raise ValueError("Unexpected Z7 ISO switch mapping")
     if (plan.image.words(0xA18C2190 + 55 * 12, 3)[:2] != (0xA24F24F8, 0x9A0)
             or plan.image.words(0x114D3F4C, 8)[:7]
             != (1, 1, PREFERENCE - 2, 0x114DFF7C, 3, 4, PREFERENCE + 2)):
         raise ValueError("Unexpected native journal padding for the ISO shortcut preference")
     state_size = 28 if af_on_handler else 20
-    plan.edit(scatter + 8, struct.pack("<I", STATE + state_size - destination),
-              "Initialize ISO gesture state and menu page pointer", struct.pack("<I", length))
+    initialize_state(plan, max(STATE + state_size, state_end))
 
     code = f"""
         /* The original report is on the shooting task's stack. */
@@ -131,9 +136,9 @@ def install_gesture(plan, af_on_handler=None):
         settings_writer="0x104065b0")
 
 
-def install(plan, af_on=False):
+def install(plan, af_on=False, *, additional_labels=None, state_end=0, focal=False, joystick=False):
     from .af_on_af_c_z7 import install_input
     from .iso_double_click_menu_z7 import install_menu
 
-    install_gesture(plan, install_input(plan) if af_on else None)
-    install_menu(plan, af_on=af_on)
+    install_gesture(plan, install_input(plan) if af_on else None, state_end=state_end)
+    install_menu(plan, af_on=af_on, focal=focal, joystick=joystick, additional_labels=additional_labels)

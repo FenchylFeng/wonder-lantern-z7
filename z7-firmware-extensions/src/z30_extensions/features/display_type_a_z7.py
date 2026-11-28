@@ -13,8 +13,10 @@ from ..assembly import assemble, constant, invoke, jump
 from ..container import Z7_CONTAINER_SHA256, extract_eg
 from ..plan import Plan
 from ..platform import z7_380
-from . import af_on_af_c_z7, grid_z7, iso_double_click_z7, liveview_dual
+from . import af_on_af_c_z7, focal_length_menu_z7, focal_length_z7, grid_z7, iso_double_click_z7, liveview_dual
+from . import menu_joystick_z7
 from .grid_z7 import tail
+from .iso_double_click_menu_z7 import install_labels, install_menu
 
 FOUR_GRID_MAIN_SHA256 = "574932a48ee213989b8ef57e63b38df2d208ab5d7a40624bbc4fde90dda22498"
 HORIZON_SITES = (
@@ -137,7 +139,7 @@ def _histogram(plan):
                                       rect=hex(rect), baseline_site=hex(baseline))
 
 
-def _horizon_page(plan):
+def _horizon_page(plan, focal_length=False):
     address, expected = 0x1037062A, bytes.fromhex("90f88a01083d2c5c022c")
     ops = _instructions(plan, address, expected)
     _install(plan, address, expected, "Insert LCD horizon-only DISP state", f"""
@@ -172,7 +174,19 @@ def _horizon_page(plan):
         load = ops[prefix - 1]
         register = load.reg_name(load.operands[0].reg)
         name = "Use horizon visibility mask on DISP 5" if prefix == 2 else "Reuse native horizon widgets on DISP 5"
+        focal_mask = ""
+        if address == 0x102F2700 and focal_length:
+            # This function has already pushed r4-r8 and lr. Override only
+            # the display mask for a focal element owned by our update path.
+            focal_mask = f"""
+                cmp r0,#{focal_length_z7.WIDGET_ID}; bne stock_mask;
+                {constant('r12', focal_length_z7.STATE)} ldr r12,[r12];
+                cmp r12,#0; ble stock_mask;
+                movs r0,#0; pop.w {{r4-r8,pc}};
+                stock_mask:
+            """
         _install(plan, address, expected, name, f"""
+            {focal_mask}
             {_replay(plan, ops[:prefix])} cmp {register},#5; it eq; moveq {register},#3;
             {_replay(plan, ops[prefix:], (alternate, 'alternate'))}
             {tail(address + len(expected))}
@@ -189,7 +203,7 @@ def _horizon_page(plan):
     """)
 
 
-def _horizon(plan, renderer_for_address):
+def _horizon(plan, renderer_for_address, focal_length=False):
     *entries, battery = _append_renderer(plan, renderer_for_address)
     for (address, window, name), entry in zip(HORIZON_SITES, entries, strict=True):
         expected = bytes.fromhex(window)
@@ -206,7 +220,7 @@ def _horizon(plan, renderer_for_address):
             original: pop.w {{r0-r5,r12,lr}}; {stock}
             {tail(address + len(expected))}
         """)
-    _horizon_page(plan)
+    _horizon_page(plan, focal_length)
     plan.features["horizon"] = dict(style="Z8 C 3.12 Type A", output="shooting LCD 720x480",
                                     paint=hex(entries[0]), clear=hex(entries[1]),
                                     display_states=[3, 5], roll_degrees=360, cycle=[0, 1, 2, 3, 5, 4],
@@ -233,7 +247,8 @@ def _battery(plan, renderer):
                                     glyph_size=[11, 19], glyph_coverage_levels=4)
 
 
-def build(container, llvm_bin=None, *, renderer_for_address=None, iso_double_click=False, af_on_af_c=False):
+def build(container, llvm_bin=None, *, renderer_for_address=None, iso_double_click=False, af_on_af_c=False,
+          focal_length=False, menu_joystick=False):
     if hashlib.sha256(container).hexdigest() != Z7_CONTAINER_SHA256:
         raise ValueError("Requires the exact original Nikon Z7 C 3.80 update file")
     if renderer_for_address is None:
@@ -246,13 +261,27 @@ def build(container, llvm_bin=None, *, renderer_for_address=None, iso_double_cli
     class DisplayPlan(Plan):
         def finish(self):
             _histogram(self)
-            _horizon(self, renderer_for_address)
+            _horizon(self, renderer_for_address, focal_length)
+            state_end = focal_length_menu_z7.PAGE_POINTER + 4 if focal_length else 0
+            if focal_length:
+                focal_length_z7.install(self)
+            if menu_joystick:
+                menu_joystick_z7.install(self)
+                state_end = menu_joystick_z7.PAGE_POINTER + 4
             if iso_double_click or af_on_af_c:
-                iso_double_click_z7.install(self, af_on=af_on_af_c)
+                iso_double_click_z7.install(self, af_on=af_on_af_c,
+                                           additional_labels=grid_z7.GRID_LABELS, state_end=state_end,
+                                           focal=focal_length, joystick=menu_joystick)
+            elif focal_length or menu_joystick:
+                iso_double_click_z7.initialize_state(self, state_end)
+                install_menu(self, iso=False, focal=focal_length, joystick=menu_joystick,
+                             additional_labels=grid_z7.GRID_LABELS)
+            else:
+                install_labels(self, grid_z7.GRID_LABELS)
             return super().finish()
 
     with patch.object(grid_z7, "Plan", DisplayPlan):
-        eg, report = grid_z7.build(stock, native_choice=True, four_grids=True)
+        eg, report = grid_z7.build(stock, native_choice=True, four_grids=True, fixed_labels=True)
     heap = grid_z7.HEAP_SITE - z7_380.BASE
     if eg[heap:heap + len(grid_z7.HEAP_EXPECTED)] != grid_z7.HEAP_EXPECTED:
         raise ValueError("Native heap initialization changed")

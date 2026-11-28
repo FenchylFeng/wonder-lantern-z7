@@ -21,12 +21,17 @@ def main():
                         help="Add the body ISO shortcut with its saved f8 On/Off setting")
     parser.add_argument("--af-on-af-c", action="store_true",
                         help="Build the f8 ISO shortcut together with the f9 AF-ON shortcut")
+    parser.add_argument("--focal-length", action="store_true",
+                        help="Show the current focal length on the shooting display")
+    parser.add_argument("--menu-joystick", action="store_true",
+                        help="Add an f10 switch for joystick navigation in the settings menus")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("--output must be a new directory")
     try:
         eg, report = build(args.source.read_bytes(), args.llvm_bin,
-                           iso_double_click=args.iso_double_click, af_on_af_c=args.af_on_af_c)
+                           iso_double_click=args.iso_double_click, af_on_af_c=args.af_on_af_c,
+                           focal_length=args.focal_length, menu_joystick=args.menu_joystick)
     except (OSError, ValueError, CalledProcessError) as error:
         parser.error(str(error))
     args.output.mkdir(parents=True, exist_ok=False)

@@ -18,6 +18,7 @@ CURSOR, HEAP_SITE = 0xA18FD738, 0x101E3DA0
 TABLE, GEOMETRY_SITE = 0x1064FD90, 0x10376E90
 PAGE, OBJECT = 0x153, 0xA1836F8C
 THIRDS_ID = 0x7A30
+GRID_LABELS = {0x7A34: (0x232, '3x3'), 0x7A35: (0x232, '2x2')}
 HEAP_EXPECTED = bytes.fromhex('504933480860bde8104005e7')
 GEOMETRY_EXPECTED = bytes.fromhex('f74800eb461778898146401c')
 
@@ -26,13 +27,16 @@ def tail(address):
     return f'.balign 4; ldr.w pc,[pc,#0]; .word {address | 1};'
 
 
-def build(source, persistent=False, native_choice=False, extra_grids=False, four_grids=False):
+def build(source, persistent=False, native_choice=False, extra_grids=False, four_grids=False,
+          *, fixed_labels=False):
     if persistent and native_choice:
         raise ValueError('Choose one grid storage experiment')
     if (extra_grids or four_grids) and not native_choice:
         raise ValueError('Extra grids require the existing native scalar mode')
     if extra_grids and four_grids:
         raise ValueError('Choose either the six- or four-row layout')
+    if fixed_labels and not four_grids:
+        raise ValueError("Fixed grid labels require the four-choice menu")
     expanded = extra_grids or four_grids
     plan = Plan(source, platform)
     im = plan.image
@@ -93,7 +97,9 @@ def build(source, persistent=False, native_choice=False, extra_grids=False, four
     row_count = len(choices)
     functions = {name: plan.alloc(bytes(size)) for name, size in sizes.items()}
     dynamic_rows = range(1, 3) if four_grids else range(row_count)
-    texts = {i: plan.alloc(choices[i][1].encode('ascii') + b'\0') for i in dynamic_rows}
+    texts = {} if fixed_labels else {
+        i: plan.alloc(choices[i][1].encode('ascii') + b'\0') for i in dynamic_rows
+    }
     c, call = constant, invoke
     code = {}
     code['cold'] = f"""
@@ -127,12 +133,15 @@ def build(source, persistent=False, native_choice=False, extra_grids=False, four
     labels = ''.join(f"{c('r0', text)} movs r1,#{39 + i}; movs r2,#0; {call(0x103FBB5C)}"
                      for i, text in texts.items())
     row_start, row_stop = (1, 3) if four_grids else (0, row_count)
-    code['enter'] = f"""
-        push {{r4-r8,lr}}; mov r4,r0; {labels}
+    # Historical grid builds populate the shared dynamic text widgets.
+    dynamic_bindings = f"""
         ldr r5,[r4,#36]; movs r6,#{row_start};
         rows: cmp r5,#0; beq select; mov r0,r5; movs r1,#1; mov r2,r6;
         {call(0x103FCF0E)} add r1,r6,#39; {call(0x103FB344)}
         adds r6,#1; cmp r6,#{row_stop}; blo rows;
+    """ if not fixed_labels else ''
+    code['enter'] = f"""
+        push {{r4-r8,lr}}; mov r4,r0; {labels} {dynamic_bindings}
         select: {c('r0', 0x102D)} {call(0x104065A4)}
         {c('r1', 0x1902)} cmp r0,#1; bne mark;
         {c('r1', 0x1901)} {c('r0', STATE)} ldr r2,[r0];
@@ -167,8 +176,11 @@ def build(source, persistent=False, native_choice=False, extra_grids=False, four
             raise ValueError('Missing native grid activation events')
         maps.append(plan.alloc(events))
     controls = bytearray(original_controls[:28] * (row_count - 1) + original_controls[28:])
+    resource_ids = dict(zip(range(1, 3), GRID_LABELS)) if fixed_labels else {}
     for index, (_, _, control_id, _, _) in enumerate(choices):
-        if index in dynamic_rows:
+        if index in resource_ids:
+            struct.pack_into('<I', controls, index * 28, resource_ids[index])
+        elif index in dynamic_rows:
             struct.pack_into('<I', controls, index * 28, 39 + index)
             # Dynamic slots must bypass stock translated resource lookup.
             struct.pack_into('<I', controls, index * 28 + 16, 0x1209)
@@ -217,8 +229,10 @@ def build(source, persistent=False, native_choice=False, extra_grids=False, four
                      for name, label, control, value, count in choices],
             choice_persistence='Existing native grid scalar; additional-value emulator experiment')
     if four_grids:
-        plan.features['grid'].update(dynamic_rows=list(dynamic_rows),
+        plan.features['grid'].update(dynamic_rows=list(texts),
             off_behavior='Off stores 0; On, 3x3, 2x2 store 1, 2, 4 respectively')
+    if fixed_labels:
+        plan.features['grid']['label_resources'] = resource_ids
     eg, report = plan.finish()
     preset = ('grid-four-choices-emulator-only' if four_grids else
               'grid-layouts-emulator-only' if extra_grids else
