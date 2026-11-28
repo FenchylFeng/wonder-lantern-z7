@@ -58,9 +58,17 @@ v1.6 完整 EG（`EG161080.BIN`）的 SHA-256 如下。
 
 ### 在 Linux 或 WSL 构建 v1.6
 
+准备 Python 3.12 或更新版本、Clang 和 LLD，并安装项目的 `type-a` 构建依赖。在仓库根目录运行以下命令，将 `/path/to/Z_7_0380.bin` 替换为原厂固件的本地路径。
+
 ```sh
 python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6 --af-on-af-c --focal-length --menu-joystick
 ```
+
+构建完成后，`.private/build/display-v1.6/` 中会生成三个文件。每次构建需指定一个尚不存在的输出目录。
+
+- `display.emulator.eg.bin` 是包含 CRC 的完整固件。用于机身更新时，将它重命名为 `EG161080.BIN`，并按上面的步骤核对 v1.6 的 SHA-256。
+- `display.emulator.main.bin` 是供 QEMU 加载的 MAIN 固件映像。
+- `display.json` 是构建清单，记录启用的功能、文件大小和 SHA-256，供核对产物和 QEMU 验证使用。
 
 ### 在原生 Windows 构建 V1.5 版
 

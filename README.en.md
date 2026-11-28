@@ -7,12 +7,26 @@ void Nikon warranty coverage. If you choose to use this firmware, the author
 accepts no responsibility for any resulting problems. No emergency recovery
 procedure has been verified.** [Risk notice](RISK_NOTICE.md)
 
+The current features ship as direct modifications to the firmware. A
+lower-risk, card-based approach would put only a loader in the firmware and
+keep the added features in a module on the memory card, which the loader
+would load after startup. Please assess the risks before proceeding.
+Future major feature updates may use the card-based approach.
+
 This independent research fork targets the **original Nikon Z7 C 3.80**.
 The project sources and component revisions are listed in the [upstream manifest](UPSTREAMS.json).
 
 ## Current version · v1.6
 
-v1.6 includes these features.
+New features and fixes in v1.6
+
+- **Lens focal length display** (d12) offers three modes for PZ and non-PZ
+  lenses. Choose all live views, detailed view only, or off.
+- **Joystick menu navigation** (f10) lets you use the sub-selector in place of
+  the directional buttons in the MENU interface. Press its center for OK.
+- Fixed occasional stray characters on the d9 menu page.
+
+Features introduced in v1.5
 
 - **More framing grids** are available under Custom Setting d9. Choose the
   stock 4×4 grid, 3×3, or 2×2.
@@ -26,13 +40,8 @@ v1.6 includes these features.
   ISO. Enable it under Custom Setting f8.
 - **Back-button AF-C** lets you use AF-ON for continuous autofocus while the
   camera is set to AF-S. Enable it under Custom Setting f9.
-- **Lens focal length display** (d12) offers three modes for PZ and non-PZ
-  lenses. Choose all live views, detailed view only, or off.
-- **Joystick menu navigation** (f10) lets you use the sub-selector for all four
-  directions in the MENU interface. Press its center for OK. The switch
-  defaults to off and the camera remembers the selection after restart.
 
-The v1.6 d12 and f10 features have been verified on a Nikon Z7.
+All v1.6 features have been verified on a Nikon Z7.
 
 ## Portable Windows tool (v1.5)
 
@@ -90,9 +99,23 @@ The full v1.6 EG (`EG161080.BIN`) has the following SHA-256.
 
 ### Build v1.6 on Linux or WSL
 
+Use Python 3.12 or later, Clang, and LLD, and install the project's `type-a`
+build dependencies. Run the following command from the repository root,
+replacing `/path/to/Z_7_0380.bin` with the local path to the original firmware.
+
 ```sh
 python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6 --af-on-af-c --focal-length --menu-joystick
 ```
+
+The build writes three files to `.private/build/display-v1.6/`. Use a new
+output directory for each build.
+
+- `display.emulator.eg.bin` is the complete firmware file, including its CRC.
+  For a camera update, rename it to `EG161080.BIN` and verify it against the
+  v1.6 SHA-256 above.
+- `display.emulator.main.bin` is the MAIN firmware image that QEMU loads.
+- `display.json` is the build manifest. It records the enabled features,
+  file size, and SHA-256 values for checking the build and validating it in QEMU.
 
 ### Build V1.5 on native Windows
 
