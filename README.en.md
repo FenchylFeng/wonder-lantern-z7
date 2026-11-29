@@ -1,20 +1,23 @@
-# WonderLantern Z7 lab
+# Z7 lab (legacy)
 
 [简体中文](README.md)
+
+This repository implements its features by modifying the firmware directly.
+Please assess the risks before proceeding.
+
+This repository will receive no further updates. Future development of the
+card-based sideloading version will continue in the WonderLantern repository.
+[WonderLantern Z7](https://github.com/WonderLantern/wonder-lantern-z7)
 
 **Experimental firmware may cause data loss, make the camera unresponsive, or
 void Nikon warranty coverage. If you choose to use this firmware, the author
 accepts no responsibility for any resulting problems. No emergency recovery
 procedure has been verified.** [Risk notice](RISK_NOTICE.md)
 
-The current features ship as direct modifications to the firmware. A
-lower-risk, card-based approach would put only a loader in the firmware and
-keep the added features in a module on the memory card, which the loader
-would load after startup. Please assess the risks before proceeding.
-Future major feature updates may use the card-based approach.
-
 This independent research fork targets the **original Nikon Z7 C 3.80**.
 The project sources and component revisions are listed in the [upstream manifest](UPSTREAMS.json).
+
+Another Z7 project is available here. [Nikon Z7 Extensions](https://github.com/tylermcm/nikon-z7-extensions)
 
 ## Current version · v1.6
 
@@ -46,9 +49,9 @@ Features introduced in v1.5
 All v1.6 features have been verified on a Nikon Z7, including joystick
 operation during photo playback.
 
-## Portable Windows tool (v1.5)
+## Portable Windows tool (v1.6 playback revision)
 
-`Z7_FirmwarePatch_V1.5.exe` is a single-file tool for Windows x64. Double-click
+`Z7_FirmwarePatch_V1.6.exe` is a single-file tool for Windows x64. Double-click
 the EXE to run it without installing Python or LLVM. You can package the EXE
 from source. [GitHub Releases](https://github.com/FenchylFeng/wonder-lantern-z7/releases) · [Usage and packaging](docs/DISPLAY_V4.md#standalone-windows-patcher)
 
@@ -56,13 +59,10 @@ from source. [GitHub Releases](https://github.com/FenchylFeng/wonder-lantern-z7/
 2. Open the tool. Click **选择文件 (Choose file)** to select the original
    firmware, then **选择位置 (Choose folder)** to select an output folder.
    If it already contains `EG161080.BIN`, choose another folder.
-3. Click **生成V1.5固件 (Generate V1.5 firmware)**, read the risk notice, and
+3. Click **生成V1.6固件 (Generate V1.6 firmware)**, read the risk notice, and
    click **同意并生成固件 (Agree and generate)**. The tool checks the
    original firmware's SHA-256 and saves `EG161080.BIN` after the full EG
    passes its SHA-256 and CRC checks.
-
-The previously released portable tool generates the original v1.5 EG with
-SHA-256 `322cb50592600b7bee206233d598d48d6c81385fc82e079cac95eae30c06bc71`.
 
 ## Flashing steps
 
@@ -72,9 +72,9 @@ camera from starting. An emergency recovery procedure has yet to be verified.
 
 1. Confirm that the camera is an original Nikon Z7 running C 3.80 without the
    paid RAW video upgrade.
-2. Build v1.6 from source and rename the full EG file
-   `display.emulator.eg.bin` to `EG161080.BIN`. Check that its SHA-256
-   matches the v1.6 reference below.
+2. Generate `EG161080.BIN` with the v1.6 portable tool, or build from source
+   and rename the full EG file `display.emulator.eg.bin` to `EG161080.BIN`.
+   Check that its SHA-256 matches the v1.6 reference below.
 3. Back up the camera settings and card contents. Use a compatible card
    formatted in the camera. Copy `EG161080.BIN` to its root directory as the
    only firmware file there. Check the SHA-256 of the copy and safely eject
@@ -121,7 +121,7 @@ output directory for each build.
 - `display.json` is the build manifest. It records the enabled features,
   file size, and SHA-256 values for checking the build and validating it in QEMU.
 
-### Build V1.5 on native Windows
+### Build V1.6 on native Windows
 
 Use PowerShell on 64-bit Windows. Download the original `Z_7_0380.bin`, then
 run the following command from the repository. [Nikon Download Center](https://downloadcenter.nikonimglib.com/en/download/fw/558.html)
@@ -130,18 +130,20 @@ run the following command from the repository. [Nikon Download Center](https://d
 .\Setup-Z7.ps1 -SourceFirmware 'C:\path\to\Z_7_0380.bin'
 ```
 
-Setup builds V1.5 with both f8 and f9. It uses Python 3.12+ and prepares Python,
-its dependencies, and LLVM 23.1.5 in the private workspace as needed. Use
+Setup builds the V1.6 playback revision with the d12 focal length display,
+f10 joystick navigation in menus and photo playback, the d9 text fix, and
+the f8 and f9 shortcuts. It uses Python 3.12+ and prepares Python, its
+dependencies, and LLVM 23.1.5 in the private workspace as needed. Use
 `-PythonPath` to choose the interpreter for a new virtual environment or
 `-LlvmBin` to supply an existing Clang and LLD installation.
 
-The output directory defaults to `.private/builds/display-v1.5-<timestamp>/`.
+The output directory defaults to `.private/builds/display-v1.6-playback-<timestamp>/`.
 Use `-BuildDirectory` to choose a new directory. It contains the full EG
 (`display.emulator.eg.bin`), MAIN for QEMU (`display.emulator.main.bin`), and
 the build manifest (`display.json`). Setup saves the local build configuration
-after both on-disk SHA-256 hashes match the V1.5 reference values. [V1.5 reference hashes](evidence/v1.5-reference.json)
+after both on-disk SHA-256 hashes match the V1.6 reference values. [V1.6 reference hashes](evidence/v1.6-reference.json)
 
-To package `Z7_FirmwarePatch_V1.5.exe` from source, complete setup first.
+To package `Z7_FirmwarePatch_V1.6.exe` from source, complete setup first.
 [Standalone packaging instructions](docs/DISPLAY_V4.md#standalone-windows-patcher)
 
 To build the native QEMU emulator, add `-BuildQemu` to the setup command. Then

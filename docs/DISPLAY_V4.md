@@ -4,7 +4,7 @@ V4 adds remaining charge inside the battery icon on the original Nikon Z7 C 3.80
 
 The Type A horizon follows the 720×480 Z8 C 3.12 monitor profile. The fixed guides and roll stroke have a 120×120 center cutout. The pitch segments rotate with the roll angle and use the pitch channel selected by the camera's orientation. The foreground is two pixels wide over a four-pixel translucent backing. Each axis turns green independently after rounding to whole degrees. Pitch travel reaches 58 pixels at 30°. The display becomes visible below 55° and stays visible through 60°.
 
-Use a new output directory for each build. The current V1.5 build includes the V4 monitor features and the f8 and f9 shortcuts documented below. [Linux and WSL build](../README.en.md#build-v15-on-linux-or-wsl) · [Native Windows build](../README.en.md#build-v15-on-native-windows)
+Use a new output directory for each build. The current V1.6 playback revision includes photo-playback joystick navigation alongside the menu and display changes below. [Linux and WSL build](../README.en.md#build-v16-on-linux-or-wsl) · [Native Windows build](../README.en.md#build-v16-on-native-windows)
 
 The source for V3 is available at commit `f779db4`. Its hashes and hardware report are in the [V3 notes](../DISPLAY_TYPE_A.md).
 
@@ -14,7 +14,7 @@ The battery feature follows the approach documented in the Z5 project. The Z7 dr
 
 ## Standalone Windows patcher
 
-Open `Z7_FirmwarePatch_V1.5.exe` on 64-bit Windows, select your copy of the original `Z_7_0380.bin`, and choose an existing output folder. Click **生成V1.5固件** and accept the confirmation to build V1.5 with both the f8 and f9 shortcuts. The tool checks the stock SHA-256, then verifies the complete generated EG's SHA-256 and CRC before renaming it to `EG161080.BIN`. Choose another folder when that filename already exists. [Nikon Download Center](https://downloadcenter.nikonimglib.com/zh-cn/download/fw/558.html) · [V1.5 reference hashes](../evidence/v1.5-reference.json)
+Open `Z7_FirmwarePatch_V1.6.exe` on 64-bit Windows, select your copy of the original `Z_7_0380.bin`, and choose an existing output folder. Click **生成V1.6固件** and accept the confirmation. The tool checks the stock SHA-256, then verifies the complete generated EG's SHA-256 and CRC before renaming it to `EG161080.BIN`. Choose another folder when that filename already exists. [Nikon Download Center](https://downloadcenter.nikonimglib.com/zh-cn/download/fw/558.html) · [V1.6 reference hashes](../evidence/v1.6-reference.json)
 
 The EXE is an independent project build. It runs offline with its bundled Python, Tcl/Tk, Keystone, Capstone, and precompiled renderer. The stock Nikon firmware is supplied locally at runtime.
 
@@ -22,12 +22,14 @@ To reproduce the single-file EXE, run these commands after the native Windows se
 
 ```powershell
 .private\venv-v4\Scripts\python.exe -m pip install 'PyInstaller==6.22.3'
-.private\venv-v4\Scripts\python.exe tools/package_windows_v15.py --source .private/stock/Z_7_0380.bin
+.private\venv-v4\Scripts\python.exe tools/package_windows_v16.py --source .private/stock/Z_7_0380.bin
 ```
 
-The default output is `.private/dist/z7-v1.5/Z7_FirmwarePatch_V1.5.exe`. Use `--output` with a new folder for additional builds. Use `--llvm-bin` to select the Clang and LLD 23.1.5 directory explicitly.
+The default output is `.private/dist/z7-v1.6-playback/Z7_FirmwarePatch_V1.6.exe`. Use `--output` with a new folder for additional builds. Use `--llvm-bin` to select the Clang and LLD 23.1.5 directory explicitly.
 
 ## Verification
+
+Native Windows setup reproduced the V1.6 playback revision's EG and MAIN hashes. The QEMU input validator independently rebuilt and accepted the MAIN with photo playback enabled in the manifest. The EXE opened on Windows 11 x64 with a Windows-only PATH and a cleared Python and Tcl environment. The extracted patcher and renderer generated a byte-identical EG with zero CRC residue in a folder whose name contained Chinese characters and a space. The patcher rejected invalid stock input and preserved an existing output. All 24 root, 27 firmware, and 23 QEMU Python tests passed. These checks cover build, packaging, and QEMU input validation. [V1.6 reference hashes](../evidence/v1.6-reference.json)
 
 The native setup reproduced both hashes of the original V1.5 build, and the QEMU input validator independently rebuilt and accepted the MAIN. On Windows 11 x64, the packaged EXE opened from a separate directory with a Windows-only PATH. The code and renderer extracted from that EXE generated a byte-identical EG with zero CRC residue in a directory whose name contained Chinese characters and a space. They also rejected invalid stock input and preserved an existing output. All 24 root, 27 firmware, and 23 QEMU Python tests passed. This run covered build, packaging, and input validation. It did not boot V1.5 in QEMU or flash a camera.
 
@@ -156,8 +158,8 @@ with Nikon's original millimetre font, coordinates, and output-specific
 placement. d12 manages that element whenever the native getter reports a
 valid CPU reading, including when Nikon requests a draw while d12 is set
 to hide it. The stock callback runs when the CPU reading is unavailable.
-The optional build has its own EG hash. The V1.5 packaging reference still
-applies to the standard build.
+The focal-length-only variant has its own EG hash. The V1.6 release build
+also uses `--playback-joystick`, as shown below.
 
 On the QEMU photo monitor, ordinary and simulated PZ lenses both displayed
 the focal length in the first live view and hid it when switched off. A
