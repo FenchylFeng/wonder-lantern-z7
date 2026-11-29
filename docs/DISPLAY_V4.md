@@ -179,3 +179,15 @@ The camera saves the selection through its native settings journal.
 python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin \
   --af-on-af-c --focal-length --menu-joystick --output .private/build/display-v15-joystick
 ```
+
+### Joystick navigation in photo playback
+
+`--playback-joystick` enables both settings and photo playback navigation in
+the build. Turn on the existing **f10 Joystick menu navigation** setting to
+use the four sub-selector directions in photo playback. Pressing the center
+acts as **OK** in both the settings menus and photo playback.
+
+```sh
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin \
+  --af-on-af-c --focal-length --playback-joystick --output .private/build/display-playback-joystick
+```

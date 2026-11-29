@@ -13,7 +13,7 @@
 v1.6 新功能及修复
 
 - **镜头焦距显示**（`d12`）适用于 PZ 和非 PZ 镜头，可选「全部取景页面」「仅详细参数页」或「关」。
-- **副选择器操作菜单**（`f10`）在 MENU 菜单中用摇杆代替方向键，按下中央等同于 OK
+- **副选择器操作菜单**（`f10`）在 MENU 菜单和照片回放中用摇杆代替方向键，按下中央等同于 OK。回放时 OK 的行为由 `f3`「OK按钮」的「播放模式」设定决定。
 - 修复菜单 d9 页面偶发的字符显示错误
 
 V1.5 已有功能
@@ -25,7 +25,7 @@ V1.5 已有功能
 - **ISO AUTO 快捷切换**：双击 ISO 按钮可开启/关闭自动 ISO，可在自定义设定 `f8` 开启该功能。
 - **后键 AF-C 对焦**：对焦设定为 AF-S（单次对焦）时，可以使用 AF-ON 键进行 AF-C（连续对焦），可在自定义设定 `f9` 开启该功能。
 
-v1.6 所有功能已通过尼康 Z7 实机验证。
+v1.6 所有功能已通过尼康 Z7 实机验证，包括照片回放中的摇杆操作。
 
 ## Windows 免安装工具（v1.5）
 
@@ -48,10 +48,10 @@ v1.6 所有功能已通过尼康 Z7 实机验证。
 5. 确认开始更新后，保持供电并保留存储卡在机内，直至相机明确提示完成。按屏幕指示关机、取卡并重启。 [尼康原厂固件更新参考](https://downloadcenter.nikonimglib.com/zh-cn/download/fw/558.html)
 6. 重启后，在照片模式后屏检查自定义设定 d9 的 3×3 和 2×2 网格、DISP 切换的水平仪与直方图画面，以及电池图标中的电量百分比。
 
-v1.6 完整 EG（`EG161080.BIN`）的 SHA-256 如下。
+v1.6 回放摇杆修订版完整 EG（`EG161080.BIN`）的 SHA-256 如下。
 
 ```text
-01eb93577c2efacb1c633aac4d1718ba3029d24509e9a197289afa2f1dd5b3bc
+b2266dafb9544f8dc9c6dfd2202a98b4166d9f0d7cb015dc663d4477aae46ff6
 ```
 
 ## 由源代码构建
@@ -61,10 +61,10 @@ v1.6 完整 EG（`EG161080.BIN`）的 SHA-256 如下。
 准备 Python 3.12 或更新版本、Clang 和 LLD，并安装项目的 `type-a` 构建依赖。在仓库根目录运行以下命令，将 `/path/to/Z_7_0380.bin` 替换为原厂固件的本地路径。
 
 ```sh
-python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6 --af-on-af-c --focal-length --menu-joystick
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6-playback --af-on-af-c --focal-length --playback-joystick
 ```
 
-构建完成后，`.private/build/display-v1.6/` 中会生成三个文件。每次构建需指定一个尚不存在的输出目录。
+构建完成后，`.private/build/display-v1.6-playback/` 中会生成三个文件。每次构建需指定一个尚不存在的输出目录。
 
 - `display.emulator.eg.bin` 是包含 CRC 的完整固件。用于机身更新时，将它重命名为 `EG161080.BIN`，并按上面的步骤核对 v1.6 的 SHA-256。
 - `display.emulator.main.bin` 是供 QEMU 加载的 MAIN 固件映像。

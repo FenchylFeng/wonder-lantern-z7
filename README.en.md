@@ -23,7 +23,9 @@ New features and fixes in v1.6
 - **Lens focal length display** (d12) offers three modes for PZ and non-PZ
   lenses. Choose all live views, detailed view only, or off.
 - **Joystick menu navigation** (f10) lets you use the sub-selector in place of
-  the directional buttons in the MENU interface. Press its center for OK.
+  the directional buttons in the MENU interface and during photo playback.
+  Press its center for OK. In playback, OK follows the Playback mode option
+  under Custom Setting f3 **OK button**.
 - Fixed occasional stray characters on the d9 menu page.
 
 Features introduced in v1.5
@@ -41,7 +43,8 @@ Features introduced in v1.5
 - **Back-button AF-C** lets you use AF-ON for continuous autofocus while the
   camera is set to AF-S. Enable it under Custom Setting f9.
 
-All v1.6 features have been verified on a Nikon Z7.
+All v1.6 features have been verified on a Nikon Z7, including joystick
+operation during photo playback.
 
 ## Portable Windows tool (v1.5)
 
@@ -89,10 +92,11 @@ camera from starting. An emergency recovery procedure has yet to be verified.
    the horizon and histogram views selected with DISP, and the percentage
    inside the battery icon on the rear monitor in photo mode.
 
-The full v1.6 EG (`EG161080.BIN`) has the following SHA-256.
+The full v1.6 EG (`EG161080.BIN`) with the playback joystick update has the
+following SHA-256.
 
 ```text
-01eb93577c2efacb1c633aac4d1718ba3029d24509e9a197289afa2f1dd5b3bc
+b2266dafb9544f8dc9c6dfd2202a98b4166d9f0d7cb015dc663d4477aae46ff6
 ```
 
 ## Build from source
@@ -104,10 +108,10 @@ build dependencies. Run the following command from the repository root,
 replacing `/path/to/Z_7_0380.bin` with the local path to the original firmware.
 
 ```sh
-python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6 --af-on-af-c --focal-length --menu-joystick
+python tools/build_display_type_a.py --source /path/to/Z_7_0380.bin --output .private/build/display-v1.6-playback --af-on-af-c --focal-length --playback-joystick
 ```
 
-The build writes three files to `.private/build/display-v1.6/`. Use a new
+The build writes three files to `.private/build/display-v1.6-playback/`. Use a new
 output directory for each build.
 
 - `display.emulator.eg.bin` is the complete firmware file, including its CRC.

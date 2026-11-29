@@ -25,13 +25,16 @@ def main():
                         help="Show the current focal length on the shooting display")
     parser.add_argument("--menu-joystick", action="store_true",
                         help="Add an f10 switch for joystick navigation in the settings menus")
+    parser.add_argument("--playback-joystick", action="store_true",
+                        help="Add f10 joystick navigation in settings and photo playback")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("--output must be a new directory")
     try:
         eg, report = build(args.source.read_bytes(), args.llvm_bin,
                            iso_double_click=args.iso_double_click, af_on_af_c=args.af_on_af_c,
-                           focal_length=args.focal_length, menu_joystick=args.menu_joystick)
+                           focal_length=args.focal_length, menu_joystick=args.menu_joystick,
+                           playback_joystick=args.playback_joystick)
     except (OSError, ValueError, CalledProcessError) as error:
         parser.error(str(error))
     args.output.mkdir(parents=True, exist_ok=False)

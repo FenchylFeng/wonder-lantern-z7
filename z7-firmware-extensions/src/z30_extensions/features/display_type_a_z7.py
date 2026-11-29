@@ -248,12 +248,13 @@ def _battery(plan, renderer):
 
 
 def build(container, llvm_bin=None, *, renderer_for_address=None, iso_double_click=False, af_on_af_c=False,
-          focal_length=False, menu_joystick=False):
+          focal_length=False, menu_joystick=False, playback_joystick=False):
     if hashlib.sha256(container).hexdigest() != Z7_CONTAINER_SHA256:
         raise ValueError("Requires the exact original Nikon Z7 C 3.80 update file")
     if renderer_for_address is None:
         renderer_for_address = llvm_renderer(llvm_bin)
     stock = extract_eg(container)
+    menu_joystick = menu_joystick or playback_joystick
     grid, _ = grid_z7.build(stock, native_choice=True, four_grids=True)
     if hashlib.sha256(grid[:-2]).hexdigest() != FOUR_GRID_MAIN_SHA256:
         raise ValueError("Unexpected four-grid baseline")
@@ -266,7 +267,7 @@ def build(container, llvm_bin=None, *, renderer_for_address=None, iso_double_cli
             if focal_length:
                 focal_length_z7.install(self)
             if menu_joystick:
-                menu_joystick_z7.install(self)
+                menu_joystick_z7.install(self, playback=playback_joystick)
                 state_end = menu_joystick_z7.PAGE_POINTER + 4
             if iso_double_click or af_on_af_c:
                 iso_double_click_z7.install(self, af_on=af_on_af_c,

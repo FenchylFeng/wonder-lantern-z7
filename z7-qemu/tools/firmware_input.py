@@ -38,7 +38,8 @@ def validate_firmware(path, report_path=None, stock_container=None):
         expected, expected_report = build_display(container, iso_double_click=preset == ISO_DOUBLE_CLICK_PRESET,
                                                   af_on_af_c=preset == AF_ON_AF_C_PRESET,
                                                   focal_length='focal_length' in features,
-                                                  menu_joystick='menu_joystick' in features)
+                                                  menu_joystick='menu_joystick' in features,
+                                                  playback_joystick='photo_playback' in features.get('menu_joystick', {}))
         reported_size = report.get('size')
         if reported_size != len(expected) or report.get('profile') != expected_report['profile']:
             raise ValueError('V4 candidate report fingerprint or size mismatch')
